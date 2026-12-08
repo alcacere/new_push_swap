@@ -1,199 +1,124 @@
-*Este proyecto ha sido creado como parte del currículo de 42 por gigarcia, rodde-fr.*
+*This project has been created as part of the 42 curriculum by alcacere, gigarcia.*
 
-# Push_Swap
+<div align="center">
 
-## Descripción
+# push_swap
 
-Este proyecto una implementación en C cuyo objetivo es ordenar una
-secuencia de enteros usando únicamente las operaciones permitidas sobre dos pilas:
-push (pa, pb), swap (sa, sb, ss), rotate (ra, rb, rr) y reverse-rotate (rra, rrb, rrr).
-El reto es producir una secuencia válida de operaciones que ordene la entrada con el
-menor número posible de movimientos, cumpliendo las normas del proyecto.
+**Sorting integers with two stacks and a limited set of operations, in as few moves as possible.**
 
-Este repositorio contiene una solución multi-estrategia que elige entre algoritmos
-óptimos para tamaños pequeños, una estrategia "chunking" para tamaños medianos y un
-quicksort adaptado que actúa como estrategia compleja para entradas con una métrica de desorden alta.
+![42 Madrid](https://img.shields.io/badge/42-Madrid-000000?style=flat-square&logo=42&logoColor=white)
+![Language](https://img.shields.io/badge/C-00599C?style=flat-square&logo=c&logoColor=white)
+![Bonus](https://img.shields.io/badge/bonus-checker-blueviolet?style=flat-square)
 
-## Autores y reparto de trabajo
+</div>
 
-### gigarcia
-- Desarrollo general del proyecto
-- Implementación de operaciones (`src/operations/`)
-- Implementación de algoritmos (`simple`, `medium`, `complex`)
-- Métricas y lógica de selección de estrategia
-- Integración del sistema
+---
 
-### rodde-fr
-- Parsing y validación de entrada
-- Implementación de `src/setup/parsing.c`
-- Manejo de errores (inputs inválidos, duplicados, overflow)
-- Inicialización de estructuras
+## Description
 
-# Estructura del Proyecto
+push_swap receives a list of integers in stack **A** and prints a sequence of instructions that sorts it, using only a second, empty stack **B** and these operations:
 
-```text
-.
-├── Makefile
-├── README.md
-├── include/
-│   ├── algorithms.h
-│   ├── instructions.h
-│   └── push_swap.h
-├── src/
-│   ├── main.c
-│   ├── algorithms/
-│   │   ├── complex.c
-│   │   ├── complex_utils.c
-│   │   ├── medium.c
-│   │   ├── metrics.c
-│   │   ├── quicksort_cases_a.c
-│   │   ├── quicksort_cases_b.c
-│   │   └── simple.c
-│   ├── operations/
-│   │   ├── output.c
-│   │   ├── output_bench.c
-│   │   ├── push.c
-│   │   ├── rev_rotate.c
-│   │   ├── rotate.c
-│   │   └── swap.c
-│   └── setup/
-│       ├── flags.c
-│       ├── memory.c
-│       ├── parsing.c
-│       ├── stack_init.c
-│       └── stack_utils.c
-├── bonus/
-│   ├── checker_main.c
-│   └── checker_utils.c
-└── libft/
-    ├── Makefile
-    ├── libft.h
-    ├── get_next_line.c
-    └── [Resto de archivos .c pertenecientes a la libft...]
+| Group | Instructions | Effect |
+| :--- | :--- | :--- |
+| Swap | `sa` `sb` `ss` | Swap the top two elements |
+| Push | `pa` `pb` | Move the top element to the other stack |
+| Rotate | `ra` `rb` `rr` | Shift all elements up: the first becomes the last |
+| Reverse rotate | `rra` `rrb` `rrr` | Shift all elements down: the last becomes the first |
 
-## Instrucciones
+The challenge is to produce a valid sequence with as few instructions as possible.
 
-Requisitos previos:
-- Un compilador C compatible (la Makefile usa `cc`).
-- La carpeta `libft/` con la biblioteca está incluida y se compila automáticamente.
+### Adaptive strategy
 
-Compilar (desde la raíz del repositorio):
+Before sorting, the program measures a **disorder metric**: the fraction of pairs of elements that are out of order, from 0 (sorted) to 1 (reversed). It then picks a strategy:
+
+| Disorder | Strategy | Approach |
+| :--- | :--- | :--- |
+| < 0.2 | **simple** | Optimal sequences for 2–3 elements. For larger inputs, the smallest element is pushed to B until 3 remain, those 3 are sorted, and everything is pushed back with `pa`. |
+| 0.2 – 0.5 | **medium** (chunking) | Values are converted to indices and pushed to B in chunks (15 for n ≤ 100, 35 above), rotating some of them on the way. A is then rebuilt by pulling the largest index back from B each time. |
+| ≥ 0.5 | **complex** (quicksort) | Recursive partitioning around a median pivot (`quicksort_a` / `quicksort_b`). Elements are split between the stacks, rotations are undone with `rra` / `rrb`, and segments of 3 or fewer use hand-tuned minimal sequences. |
+
+A strategy can also be forced with a flag, and a benchmark mode prints statistics to standard error.
+
+## Authors and work split
+
+Based on the git history:
+
+**alcacere**
+- Project structure, data structures and the TDD setup for parsing
+- Input parsing and validation (`src/setup/parsing.c`): numbers, duplicates, INT overflow
+- Stack utilities and memory management
+- The stack operations (`src/operations/`)
+- The simple and medium algorithms and the quicksort core (`complex.c`)
+- The disorder metric, strategy flags and benchmark logic
+
+**gigarcia**
+- Makefile and integration
+- Bonus `checker`
+- Benchmark output (`output_bench.c`)
+- Quicksort cases and helpers (`quicksort_cases_a.c`, `quicksort_cases_b.c`, `complex_utils.c`)
+- Fixes to flag and error handling, and the original README
+
+## Instructions
+
+libft is included as a git submodule ([gigarcia1/42_libft](https://github.com/gigarcia1/42_libft)), so clone with `--recurse-submodules`:
 
 ```bash
-make
+git clone --recurse-submodules https://github.com/alcacere/new_push_swap.git
+cd new_push_swap
+make          # builds ./push_swap
+make bonus    # builds ./checker
+make clean    # removes object files
+make fclean   # removes object files and binaries
+make re       # full rebuild
 ```
 
-Esto compilará `push_swap`. El Makefile también incluye la regla `bonus` para compilar
-el ejecutable `checker` si se desea:
-
-```bash
-make bonus
-```
-
-Limpieza:
-
-```bash
-make clean    # elimina objetos
-make fclean   # elimina objetos y binarios
-make re       # fclean + all
-```
-
-Ejecución básica:
-
-```bash
-./push_swap 3 2 1 0
-# salida: lista de instrucciones que, aplicadas a la pila A, producen la pila ordenada
-
-# Para verificar con el checker (si lo has compilado):
-./push_swap 3 2 1 0 | ./checker 3 2 1 0
-```
-
-Notas de uso:
-- El programa espera enteros válidos; el parser verifica números, duplicados y límites de INT.
-- En caso de errores de entrada el programa imprime "Error\n" y sale.
-
-## Estructura principal del código
-
-- `include/` : cabeceras públicas (`push_swap.h`, `algorithms.h`, `instructions.h`).
-- `src/` : código fuente dividido en submódulos:
-  - `setup/` : parsing, flags, inicialización de pilas y utilidades.
-  - `operations/` : implementación de las operaciones permitidas (sa, pa, ra, rra, ...)
-  - `algorithms/` : estrategias de ordenación (simple, medium, complex) y utilidades.
-- `libft/` : biblioteca de utilidades del autor (se enlaza en el Makefile).
-- `bonus/` : implementaciones del `checker` para la validación (opcional).
-
-## Algoritmos implementados
-
- Estrategia "simple" (función `simple` — `algorithms/simple.c`)
-- Para: entradas pequeñas (n ≤ 5 típicamente).
-- Aplica soluciones óptimas para 2–3 elementos (`sort_three` / `sort_3_a`) y desplaza
-  repetidamente el elemento más pequeño a la pila B hasta reducir a 3 elementos; ordena
-  esa subpila y vuelve a extraer desde B con `pa`.
-- Justificación: para entradas cortas, es trivial encontrar secuencias mínimas. Evita
-  sobrecostes que introduciría una estrategia más genérica.
-
- Estrategia "medium" / chunking (función `medium` — `algorithms/medium.c`)
-- Para: entradas medianas (por ejemplo, n ≤ ~100 y n > 5), con heurística de chunk size.
-- Convierte valores a índices (indices ya asignados por `assign_index`), luego
-  mueve elementos en "chunks" desde A a B según su índice; al empujar a B, algunos se
-  rotan para facilitar su posterior recolocación; finalmente reconstruye A extrayendo
-  de B el mayor índice disponible.
-- Parámetros: el código usa chunk_size = 15 para n ≤ 100 y 35 para n > 100. Estos valores balancean número de movimientos frente a rotaciones y son heurísticos comunes.
-- Justificación: reduce la cantidad de rotaciones y búsquedas para valores dispersos, y
-  suele producir buenos resultados en tests de 100 y 500 elementos.
-
- Estrategia "complex", quicksort recursivo (función `complex` — `algorithms/complex.c`)
-- Para: entradas grandes o cuando la heurística (métrica de desorden) lo decide.
-- Cómo (implementación propia style quicksort-partition):
-  - `quicksort_a` y `quicksort_b` hacen particionado por un pivote (mediana calculada sobre la sublista con `get_median` en `algorithms/complex_utils.c`).
-  - En `quicksort_a` se empujan a B los elementos menores que el pivote y se rotan los demás; tras particionar se 'recolocan' (recolocar mediante `rra`/`rrb`) para restaurar el orden relativo, y se recursiona en ambas particiones.
-  - Para segmentos de tamaño ≤ 3 se usan funciones `sort_small_a` / `sort_small_b` que aplican secuencias mínimas específicas.
-- Este enfoque imita el quicksort adaptado al conjunto limitado de
-  operaciones (push/rotate). Reduce la profundidad de recursión de forma eficiente y
-  es efectivo en entradas grandes donde chunking puede resultar subóptimo.
-
-
-## Recursos
-
-- Documentación y enunciado del proyecto (PDF del sujeto de 42).
-- Chunk sort: https://en.wikipedia.org/wiki/Chunk_sort
-- Quick sort: https://en.wikipedia.org/wiki/Quicksort
-- Artículos y hilos de 42 sobre `push_swap` y estrategias de chunking / radix.
-
-## Uso de IA
-- Se utilizó asistencia de IA para tareas no críticas al código fuente:
-  - Redacción se este README tomando en cuenta las notas de ambos estudiantes.
-  - Explicación de las decisiones algorítmicas en lenguaje natural.
-  - Sugerencias para tests y estructura del proyecto.
-- Todo el código fuente compilado y enviado al repositorio fue escrito y revisado por
-  los autores (`gigarcia`, `rodde-fr`). 
-
-## Cómo probar y ejemplos
-
-Ejemplo rápido:
+### Usage
 
 ```bash
 ./push_swap 2 1 3 6 5 8 4
-# Devuelve por stdout una lista de instrucciones (ej: sa, pb, ra, ...)
+# prints the instructions, one per line: sa, pb, ra, …
 
-# Verificación con checker (si compilado):
 ./push_swap 2 1 3 6 5 8 4 | ./checker 2 1 3 6 5 8 4
+# OK if the instructions sort the stack, KO otherwise
+
+./push_swap 1 2 three 4
+# Error
 ```
 
-Comprobación de errores:
+### Flags
+
+| Flag | Effect |
+| :--- | :--- |
+| `--simple` / `--medium` / `--complex` | Force one strategy |
+| `--adaptive` | Choose the strategy from the disorder metric (the default) |
+| `--bench` | Print the disorder, the strategy used and operation counts to stderr |
 
 ```bash
-# Entrada inválida -> imprime "Error\n"
-./push_swap 1 2 three 4
+ARG=$(shuf -i 1-1000 -n 100 | tr '\n' ' ')
+./push_swap --bench $ARG | ./checker $ARG
 ```
 
-## Archivos clave y dónde mirar
+Invalid input (a non-integer, a duplicate or a value outside the `int` range) prints `Error` to standard error.
 
-- `src/setup/parsing.c` — validación de argumentos y detección de duplicados.
-- `src/operations/*` — implementación de `pa/pb`, `sa/sb/ss`, `ra/rb/rr`, `rra/rrb/rrr`.
-- `src/algorithms/simple.c` — estrategia para n pequeños.
-- `src/algorithms/medium.c` — chunking / estrategia intermedia.
-- `src/algorithms/complex.c`, `complex_utils.c` — particionado recursivo y mediana.
-- `include/` — estructuras de datos (`t_stack`, `t_node`) y prototipos públicos.
+## Project structure
 
+```text
+new_push_swap/
+├── Makefile
+├── include/        # push_swap.h, algorithms.h, instructions.h
+├── src/
+│   ├── main.c      # flags, disorder metric and strategy selection
+│   ├── setup/      # parsing, flags, stack initialisation, memory
+│   ├── operations/ # sa/sb/ss, pa/pb, ra/rb/rr, rra/rrb/rrr, output, bench
+│   └── algorithms/ # simple, medium, complex (quicksort), metrics
+├── bonus/          # checker: reads instructions from stdin, prints OK or KO
+└── libft/          # submodule: gigarcia1/42_libft
+```
 
+## Resources
+
+- The 42 push_swap subject
+- [Quicksort — Wikipedia](https://en.wikipedia.org/wiki/Quicksort)
+- [Inversions (disorder measure) — Wikipedia](https://en.wikipedia.org/wiki/Inversion_(discrete_mathematics))
+
+**Use of AI:** AI assistance was used for non-code tasks: writing and translating this README and explaining the algorithmic choices in plain language. All source code was written and reviewed by the authors.
